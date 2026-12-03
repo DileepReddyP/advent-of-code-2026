@@ -8,6 +8,7 @@
   #:use-module (ice-9 hash-table)
   #:use-module (ice-9 textual-ports)
   #:export (create-grid-dict
+            grid-pos
             grid-dict-ref
             grid-directions
             grid-directions-with-diagonals
@@ -30,18 +31,22 @@
 ;; (srfi srfi-71) let multi-value bindings
 ;; (srfi srfi-171) transducers
 
+(define (grid-pos i j)
+  (make-rectangular (exact->inexact i)
+                    (exact->inexact j)))
+
 (define (create-grid-dict input-string)
   (let ([grid-dict (make-hash-table)]
-        [string-list (remove string-null? (string-split input-string #\newline))])
+        [string-list (string-split input-string #\newline)])
     (do-ec (:list s (index i) string-list)
            (:string c (index j) s)
-           (hash-set! grid-dict
-                      (make-rectangular (exact->inexact i) (exact->inexact j))
-                      c))
-    grid-dict))
+           (hash-set! grid-dict (grid-pos i j) c))
+    (values grid-dict
+            (length string-list)
+            (string-length (car string-list)))))
 
 (define (grid-dict-ref grid-dict i j)
-  (hash-ref grid-dict (make-rectangular i j)))
+  (hash-ref grid-dict (grid-pos i j)))
 
 (define grid-directions-with-diagonals
   '(1.0+0.0i 1.0+1.0i 0.0+1.0i -1.0+1.0i -1.0+0.0i -1.0-1.0i 0.0-1.0i 1.0-1.0i))
@@ -50,10 +55,10 @@
   '(1.0+0.0i 0.0+1.0i -1.0+0.0i 0.0-1.0i))
 
 (define grid-dir-alist
-  (map (cut cons <> <>) '(s w n e) grid-directions))
+  (map cons '(s e n w) grid-directions))
 
 (define grid-dir-alist-diag
-  (map (cut cons <> <>) '(s sw w nw n ne e se) grid-directions-with-diagonals))
+  (map cons '(s se e ne n nw w sw) grid-directions-with-diagonals))
 
 (define (display-grid-dict grid-dict h w)
   (do-ec (:range i h)

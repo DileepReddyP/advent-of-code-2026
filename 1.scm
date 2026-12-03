@@ -29,16 +29,15 @@
 76
 43
 43
-76
-")
+76")
 
 (define *part-1-data*
-  (call-with-input-file "./1.txt" get-string-all))
+  (string-trim-both
+   (call-with-input-file "./1.txt" get-string-all)))
 
 (define (id-counter idlist)
   (let ([id-count (make-hash-table)])
     (do-ec (:list idstr (string-split idlist #\newline))
-           (not (string-null? idstr))
            (:let id (string->number idstr))
            (hash-set! id-count id (1+ (hash-ref id-count id 0))))
     id-count))
