@@ -1,4 +1,4 @@
-(define-module (aoc-2024-common)
+(define-module (aoc-common)
   #:use-module (ice-9 peg)
   #:use-module (ice-9 match)
   #:use-module (srfi srfi-1)
