@@ -73,23 +73,20 @@
         [display-q (make-q)])
     (enq! display-q "0")
     (hash-set! visited "0" #t)
-    (let loop ([total 0]
-               [part1-presses 3])
-      (if (or (and part1? (zero? part1-presses))
-              (q-empty? display-q))
-          total
-          (loop (+ total
-                   (sum-ec (:range i (q-length display-q))
-                           (:let disp (deq! display-q))
-                           (:list button buttons)
-                           (:let next (button-press button disp))
-                           (not (> (string-length next) 4))
-                           (not (hash-ref visited next))
-                           (begin
-                             (hash-set! visited next #t)
-                             (enq! display-q next)
-                             (string->number next))))
-                (1- part1-presses))))))
+    (sum-ec (:while (:integers presses)
+                    (if part1?
+                        (< presses 3)
+                        (not (q-empty? display-q))))
+            (:range i (q-length display-q))
+            (:let disp (deq! display-q))
+            (:list button buttons)
+            (:let next (button-press button disp))
+            (not (> (string-length next) 4))
+            (not (hash-ref visited next))
+            (begin
+              (hash-set! visited next #t)
+              (enq! display-q next)
+              (string->number next)))))
 
 
 ;; solution for part 1 only before bfs
