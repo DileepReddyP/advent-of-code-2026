@@ -20,53 +20,28 @@
   (string-trim-both
    (call-with-input-file "./5.txt" get-string-all)))
 
-(define-peg-pattern buttons-grammar body
-  (and (* (and button-pattern (? ws)))
-       (not-followed-by peg-any)))
-(define-peg-pattern button-pattern body
-  (and (ignore "[")
-       (or swap-button div-button mul-button oct bksp num)
-       (ignore "]")))
-(define-peg-pattern div-button all
-  (and (ignore "/") num))
-(define-peg-pattern mul-button all
-  (and (ignore "*") num))
-(define-peg-pattern swap-button all
-  (and num (ignore "->") num))
-(define-peg-pattern oct all
-  (ignore "oct"))
-(define-peg-pattern bksp all
-  (ignore "bksp"))
-(define-peg-pattern num body
-  (+ (range #\0 #\9)))
-(define-peg-pattern ws none
-  " ")
-
 (define (button-press button disp)
   (match button
-    ['oct
+    [(? (cut string-any #\o <>))
      (number->string (string->number disp) 8)]
-    ['bksp
-     (cond
-      [(= (string-length disp) 1) "0"]
-      [(zero? (string->number disp)) disp]
-      [else (string-drop-right disp 1)])]
-    [('mul-button a)
-     (number->string (* (string->number a) (string->number disp)))]
-    [('div-button a)
-     (number->string (floor-quotient (string->number disp) (string->number a)))]
-    [('swap-button a->b)
-     (string-map (lambda (c)
-                   (if (char=? c (string-ref a->b 0))
-                       (string-ref a->b 1)
-                       c))
-                 disp)]
-    [n (if (zero? (string->number disp))
-           n
-           (string-append disp n))]))
-
-(define (parse-data data)
-  (peg:tree (match-pattern buttons-grammar data)))
+    [(? (cut string-any #\b <>))
+     (if (= (string-length disp) 1)
+      "0"
+      (string-drop-right disp 1))]
+    [(? (cut string-any #\* <>))
+     (number->string (* (string->number disp)
+                        (char->number (string-ref button 2))))]
+    [(? (cut string-any #\/ <>))
+     (number->string (floor-quotient (string->number disp)
+                                     (char->number (string-ref button 2))))]
+    [(? (cut string-any #\> <>))
+     (string-ec (:string digit disp)
+                (if (char=? digit (string-ref button 1))
+                    (string-ref button 4)
+                    digit))]
+    [_ (if (zero? (string->number disp))
+           (substring button 1 2)
+           (string-append disp (substring button 1 2)))]))
 
 (define (all-possible-numbers buttons part1?)
   (let ([visited (make-hash-table)]
@@ -88,7 +63,6 @@
               (enq! display-q next)
               (string->number next)))))
 
-
 ;; solution for part 1 only before bfs
 ;; (sum-ec (:range i 1 (1+ n))
 ;;         (:let button-seqs (list-permutations-with-repeats buttons i))
@@ -102,6 +76,6 @@
 (define (solve-5 data)
   (statprof
    (lambda ()
-     (let* ([buttons (parse-data data)])
+     (let* ([buttons (string-split data #\space)])
        (values (all-possible-numbers buttons #t)
                (all-possible-numbers buttons #f))))))
